@@ -257,19 +257,19 @@ export const brandLogos = [
 export const heroSlides = [
   {
     id: 1,
-    image: "/assets/img/banners/banner_1.png",
+    image: "/assets/img/banners/hero1.jpg",
     title: "",
     subtitle: ""
   },
   {
     id: 2,
-    image: "/assets/img/banners/banner_2.png",
+    image: "/assets/img/banners/hero2.jpg",
     title: "",
     subtitle: ""
   },
   {
     id: 3,
-    image: "/assets/img/banners/banner_3.png",
+    image: "/assets/img/banners/hero3.jpg",
     title: "",
     subtitle: ""
   }

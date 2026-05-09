@@ -45,8 +45,12 @@ interface Product {
 interface Category {
   id: string;
   name: string;
-  order?: number;
+  description?: string;
+  image_url?: string;
+  category_code?: string;
+  order_num?: number;   // ✔ correct column
 }
+
 
 export function StockManagement() {
   const { exportProductsToExcel } = useProducts();
@@ -69,6 +73,14 @@ export function StockManagement() {
   const [sortField, setSortField] = useState<string>("order");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const { userRole } = useAuth();
+const [showCategoryModal, setShowCategoryModal] = useState(false);
+const [categoryForm, setCategoryForm] = useState({
+  name: "",
+  description: "",
+  image_url: "",
+  category_code: "",
+  order_num: 0,
+});
 
   useEffect(() => {
     fetchProducts();
@@ -98,19 +110,21 @@ export function StockManagement() {
     }
   };
 
-  const fetchCategories = async () => {
-    try {
-      const { data, error } = await supabase
-        .from("categories")
-        .select("*")
-        .order("order"); // <-- order by category order
+const fetchCategories = async () => {
+  try {
+    const { data, error } = await supabase
+      .from("categories")
+      .select("*")
+      .order("order_num", { ascending: true });  // ✔ FIXED (no `.order`)
 
-      if (error) throw error;
-      setCategories(data || []);
-    } catch (error) {
-      console.error("Error fetching categories:", error);
-    }
-  };
+    if (error) throw error;
+    setCategories(data || []);
+  } catch (error) {
+    console.error("Error fetching categories:", error);
+  }
+};
+
+
 
   const handleEdit = (product: Product) => {
     setEditingProduct(product);
@@ -142,7 +156,7 @@ export function StockManagement() {
           apr: editForm.apr ? Number(Number(editForm.apr).toFixed(2)) : null,
           is_active: editForm.is_active,
           yt_link: editForm.yt_link,
-          order: editForm.order,
+          order_num: addForm.order ?? null,
           product_code: editForm.product_code,
         })
         .eq("id", editingProduct.id);
@@ -824,7 +838,16 @@ export function StockManagement() {
             <Download className="w-4 h-4" />
             <span>Export Products</span>
           </button>
+          <button
+  onClick={() => setShowCategoryModal(true)}
+  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-card hover:bg-card/70 transition-colors w-full sm:w-auto"
+>
+  <Plus className="w-5 h-5" />
+  <span>Add Category</span>
+</button>
         </div>
+        
+
 
         <div className="bg-card/30 rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
@@ -1352,7 +1375,7 @@ export function StockManagement() {
                       apr: addForm.apr
                         ? Number(Number(addForm.apr).toFixed(2))
                         : null,
-                      order: addForm.order,
+                      order_num: editForm.order ?? null,
                       is_active:
                         addForm.is_active !== undefined
                           ? addForm.is_active
@@ -1612,6 +1635,117 @@ export function StockManagement() {
           </div>
         </>
       )}
+      {/* Add Category Modal */}
+{showCategoryModal && (
+  <>
+    <style>{`body { overflow:hidden !important; }`}</style>
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div className="bg-white p-6 rounded-lg w-full max-w-md relative">
+        <button
+          className="absolute top-2 right-3 text-gray-500 hover:text-red-500 text-xl"
+          onClick={() => setShowCategoryModal(false)}
+        >
+          ✕
+        </button>
+
+        <h2 className="text-2xl font-bold mb-4 text-center">Add Category</h2>
+
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const { error } = await supabase.from("categories").insert({
+              name: categoryForm.name,
+              description: categoryForm.description,
+              image_url: categoryForm.image_url,
+              category_code: categoryForm.category_code,
+              order_num: categoryForm.order_num,
+            });
+            if (error) return alert("Failed to add category");
+
+            setShowCategoryModal(false);
+            setCategoryForm({
+              name: "",
+              description: "",
+              image_url: "",
+              category_code: "",
+              order_num: 0,
+            });
+            fetchCategories(); // refresh categories list
+          }}
+        >
+          <div className="space-y-3">
+            <input
+              type="text"
+              placeholder="Category Name"
+              required
+              value={categoryForm.name}
+              onChange={(e) =>
+                setCategoryForm({ ...categoryForm, name: e.target.value })
+              }
+              className="w-full px-3 py-2 border rounded"
+            />
+
+            <input
+              type="text"
+              placeholder="Category Code"
+              value={categoryForm.category_code}
+              onChange={(e) =>
+                setCategoryForm({ ...categoryForm, category_code: e.target.value })
+              }
+              className="w-full px-3 py-2 border rounded"
+            />
+
+            <input
+              type="text"
+              placeholder="Image URL"
+              value={categoryForm.image_url}
+              onChange={(e) =>
+                setCategoryForm({ ...categoryForm, image_url: e.target.value })
+              }
+              className="w-full px-3 py-2 border rounded"
+            />
+
+            <textarea
+              placeholder="Description"
+              value={categoryForm.description}
+              onChange={(e) =>
+                setCategoryForm({ ...categoryForm, description: e.target.value })
+              }
+              className="w-full px-3 py-2 border rounded"
+            ></textarea>
+
+            <input
+              type="number"
+              placeholder="Order Number"
+              value={categoryForm.order_num}
+              onChange={(e) =>
+                setCategoryForm({ ...categoryForm, order_num: Number(e.target.value) })
+              }
+              className="w-full px-3 py-2 border rounded"
+            />
+          </div>
+
+          <div className="flex justify-end gap-3 mt-5">
+            <button
+              type="button"
+              className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
+              onClick={() => setShowCategoryModal(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 bg-primary-orange text-white rounded hover:bg-primary-orange/80"
+            >
+              Save
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </>
+)}
+
 
       <BulkImportModal
         isOpen={showImportModal}

@@ -1,64 +1,129 @@
-import { motion } from "framer-motion";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { useCategories } from '../hooks/useCategories';
-import { useProducts } from '../hooks/useProducts';
+import { useCategories } from "../hooks/useCategories";
+import { useProducts } from "../hooks/useProducts";
+import { motion } from "framer-motion";
+import { useState, useEffect } from "react";
+
+function SkeletonCard() {
+  return (
+    <div className="w-28 h-28 md:w-32 md:h-32 rounded-full bg-gray-300 dark:bg-zinc-800 animate-pulse" />
+  );
+}
 
 export function CrackerCategories() {
-  const { categories, loading: categoriesLoading } = useCategories();
+  const { categories, loading } = useCategories();
   const { products } = useProducts();
+  const [isMobile, setIsMobile] = useState(false);
 
-  const getCategoryProductCount = (categoryId: string) => {
-    return products.filter(p => p.category_id === categoryId).length;
-  };
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 640);
+    check();
+    window.addEventListener("resize", check);
+  }, []);
 
-  if (categoriesLoading) {
-    return (
-      <div className="min-h-screen pt-24 pb-12 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary-orange" />
-      </div>
-    );
-  }
+  const getCount = (id: string) => products.filter((p) => p.category_id === id).length;
 
   return (
-    <section className="py-2 bg-card/30">
-      <div className="container mx-auto px-6">
-        <div className="flex justify-between items-center mb-12">
-          <h2 className="font-heading text-4xl">Cracker Categories</h2>
-          <Link
-            to="/buy-cracker-online"
-            className="flex items-center space-x-2 text-primary-orange hover:text-primary-red transition-colors"
-          >
-            <span>View All</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-        <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-2 md:gap-6">
-          {categories.map((category) => (
-            <Link 
-              key={category.id} 
-              to={`/buy-cracker-online?category=${encodeURIComponent(category.name.toLowerCase())}`} 
-              className="transform hover:scale-110 transition-transform duration-500"
-            >
-              <div className="card group relative overflow-hidden aspect-square flex flex-col items-center justify-center text-center p-2">
-                <div className="w-12 h-12 md:w-16 md:h-16 flex items-center justify-center mb-2">
-                  <img
-                    src={category.image_url ? `/assets/img/categories/${category.image_url}` : `/assets/img/logo/logo_2.png`}
-                    alt={category.name}
-                    className="w-full h-full object-contain transition-transform duration-500"
-                  />
-                </div>
-                <h3 className="font-semibold text-xs md:text-sm truncate w-full">
-                  {category.name}
-                </h3>
-                <span className="text-xs text-primary-orange mt-1">
-                  {getCategoryProductCount(category.id)} items
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
+    <section className="py-14 bg-gradient-to-b from-yellow-50 to-white dark:from-zinc-900 dark:to-zinc-950">
+      <div className="container mx-auto px-6 flex justify-between items-center mb-10">
+        <motion.h2 
+          initial={{opacity:0,y:20}} 
+          animate={{opacity:1,y:0}} 
+          className="text-3xl md:text-4xl font-bold"
+        >
+          Shop By Category
+        </motion.h2>
+
+        <Link 
+          to="/buy-cracker-online"
+          className="text-primary-orange hover:text-primary-red font-semibold transition"
+        >
+          View All →
+        </Link>
       </div>
+
+      {/* Loading Skeleton */}
+      {loading && (
+        <div className="flex gap-4 overflow-x-auto px-6 pb-3 scrollbar-hide">
+          {[...Array(10)].map((_,i)=> <SkeletonCard key={i}/>)}
+        </div>
+      )}
+
+      {/* Categories List */}
+      {!loading && categories.length > 0 && (
+        <motion.div
+          initial="hidden"
+          animate="show"
+          variants={{ hidden:{opacity:0}, show:{opacity:1,transition:{staggerChildren:0.06}}}}
+          className={`
+            ${isMobile 
+              ? "flex gap-5 overflow-x-auto scrollbar-hide px-4 pb-3" 
+              : "grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-8 place-items-center px-4 md:px-0"
+            }
+          `}
+        >
+          {categories.map(cat => (
+            <motion.div
+              key={cat.id}
+              variants={{ hidden:{opacity:0,y:30}, show:{opacity:1,y:0} }}
+              whileHover={{scale:1.15}}
+              className="relative group text-center"
+            >
+              <Link to={`/buy-cracker-online?category=${encodeURIComponent(cat.name.toLowerCase())}`}>
+
+                {/* Bigger Circle */}
+                {/* Category Circle */}
+<div 
+  className="
+    w-28 h-28 sm:w-32 sm:h-32 md:w-36 md:h-36 
+    rounded-full border-2 border-yellow-400 
+    overflow-hidden mx-auto flex items-center justify-center 
+    relative transition-all duration-500
+    group-hover:shadow-[0_0_20px_6px_rgba(255,200,0,0.9)]
+    group-hover:border-yellow-300
+  "
+>
+  <img 
+    src={cat.image_url ? `/assets/img/categories/${cat.image_url}` : `/assets/img/logo/logo_2.png`}
+    alt={cat.name}
+    className="
+      w-full h-full object-contain p-3
+      transition-all duration-500 group-hover:scale-125
+    "
+  />
+
+  {/* Hover Overlay INSIDE circle only */}
+  <div 
+    className="
+      absolute inset-0 rounded-full bg-black/65 
+      opacity-0 group-hover:opacity-100 
+      flex flex-col items-center justify-center 
+      text-white text-sm font-semibold 
+      transition duration-500
+    "
+  >
+    {cat.name}
+    <p className="text-xs text-yellow-300 mt-1">
+      {getCount(cat.id)} items
+    </p>
+  </div>
+</div>
+
+                {/* Visible text in mobile under circle */}
+                {isMobile && (
+                  <div className="mt-2">
+                    <p className="text-xs sm:text-sm font-bold">{cat.name}</p>
+                    <span className="text-primary-orange text-[10px]">
+                      {getCount(cat.id)} items
+                    </span>
+                  </div>
+                )}
+              </Link>
+            </motion.div>
+          ))}
+        </motion.div>
+      )}
     </section>
   );
 }

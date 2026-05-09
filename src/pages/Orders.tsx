@@ -86,42 +86,72 @@ export function Orders() {
   }, []);
 
   const fetchOrders = async () => {
-    try {
-      const { data, error } = await supabase
-        .from("orders")
-        .select(
-          `
-          *,
-          items:order_items (
-            *,
-            product:products (
-              id,
-              name,
-              product_code,
-              "order",
-              apr,
-              categories:categories ( name )
-            )
+  try {
+    setLoading(true);
+
+    const { data, error } = await supabase
+      .from("orders")
+      .select(`
+        *,
+        items:order_items(
+          id,
+          product_id,
+          quantity,
+          price,
+          total_price,
+          product:products(
+            id,
+            name,
+            product_code,
+            apr,
+            offer_price,
+            actual_price,
+            image_url,
+            category_id,
+            categories(name)
           )
-        `
         )
-        .order("created_at", { ascending: false });
-       if (error) throw error;
-       setOrders(data || []);
-       // build status counts for the dashboard tiles
-       const stats: Record<string, number> = {};
-       ORDER_STATUSES.forEach((s) => (stats[s] = 0));
-       (data || []).forEach((o: any) => {
-         const st = o.status || "Unknown";
-         stats[st] = (stats[st] || 0) + 1;
-       });
-       setOrderStats(stats);
-    } catch (error) {
-      console.error("Error fetching orders:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+      `)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    // 🔥 Force number conversion on everything
+    const formatted = (data || []).map((o: any) => ({
+      ...o,
+      total_amount: Number(o.total_amount) || 0,
+      discount_amt: Number(o.discount_amt) || 0,
+      items: o.items?.map((i: any) => ({
+        ...i,
+        price: Number(i.price) || 0,
+        total_price: Number(i.total_price) || 0,
+        quantity: Number(i.quantity) || 0,
+        product: {
+          ...i.product,
+          apr: Number(i.product?.apr) || 0,
+          actual_price: Number(i.product?.actual_price) || 0,
+          offer_price: Number(i.product?.offer_price) || 0,
+        }
+      })) || []
+    }));
+
+    setOrders(formatted);
+
+    const stats: Record<string, number> = {};
+    ORDER_STATUSES.forEach((s) => (stats[s] = 0));
+    formatted.forEach((o: any) => {
+      const st = o.status || "Unknown";
+      stats[st] = (stats[st] || 0) + 1;
+    });
+    setOrderStats(stats);
+
+  } catch (error) {
+    console.error(error);
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   // compute revenue/cost/discount/profit for an order
   const computeProfitBreakdown = (order: Order) => {

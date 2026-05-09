@@ -191,9 +191,9 @@ export function Cart({ isOpen, onClose }: CartProps) {
       }
 
       // check minimum order amount >= 2000
-      if (totalAmount < 2000) {
-        throw new Error("Minimum order amount is ₹2000");
-      }
+     // if (totalAmount < 2000) {
+       // throw new Error("Minimum order amount is ₹2000");
+      //}
 
       // check minumum order amount should be 2000 and above for tamilnadu state and 5000 and above for other states
       // if (state.toLowerCase() === "tamil nadu" && totalAmount < 2000) {
@@ -275,11 +275,11 @@ export function Cart({ isOpen, onClose }: CartProps) {
       if (ids.length > 0) {
         const { data: prods } = await supabase
           .from("products")
-          .select('id, "order"')
+          .select('id, order_num')
           .in("id", ids);
         const orderMap: Record<string, number> = {};
         (prods || []).forEach((p: any) => {
-          orderMap[p.id] = Number(p.order ?? 0);
+          orderMap[p.id] = Number(p.order_num ?? 0);
         });
         sortedItems = items.slice().sort((a, b) => {
           return (orderMap[a.id] ?? 0) - (orderMap[b.id] ?? 0);
@@ -994,56 +994,31 @@ export function Cart({ isOpen, onClose }: CartProps) {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium mb-2">
-                        State *
-                      </label>
-                      <Select
-                        options={stateOptions}
-                        value={
-                          stateOptions.find(
-                            (opt) => opt.value === delivery.state
-                          ) || null
-                        }
-                        onChange={(option) =>
-                          handleDeliveryDetailsChange({
-                            target: {
-                              name: "state",
-                              value: option?.value || "",
-                            },
-                          } as any)
-                        }
-                        isClearable
-                        placeholder="Select State"
-                        classNamePrefix="react-select"
-                        isDisabled={isProcessing}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium mb-2">
-                        District *
-                      </label>
-                      <Select
-                        options={districtOptions}
-                        value={
-                          districtOptions.find(
-                            (opt) => opt.value === delivery.district
-                          ) || null
-                        }
-                        onChange={(option) =>
-                          handleDeliveryDetailsChange({
-                            target: {
-                              name: "district",
-                              value: option?.value || "",
-                            },
-                          } as any)
-                        }
-                        isClearable
-                        placeholder="Select District"
-                        isDisabled={!delivery.state || isProcessing}
-                        classNamePrefix="react-select"
-                      />
-                    </div>
-                    <div>
+  <label className="block text-sm font-medium mb-2">State *</label>
+  <input
+    type="text"
+    name="state"
+    value={delivery.state}
+    onChange={handleDeliveryDetailsChange}
+    required
+    placeholder="Enter State (ex: Tamil Nadu)"
+    className="w-full px-4 py-2 rounded-lg bg-background border border-card-border focus:outline-none focus:border-primary-orange"
+  />
+</div>
+<div>
+  <label className="block text-sm font-medium mb-2">District *</label>
+  <input
+    type="text"
+    name="district"
+    value={delivery.district}
+    onChange={handleDeliveryDetailsChange}
+    required
+    placeholder="Enter District (ex: Chennai)"
+    className="w-full px-4 py-2 rounded-lg bg-background border border-card-border focus:outline-none focus:border-primary-orange"
+  />
+</div>
+
+  <div>
                       <label className="block text-sm font-medium mb-2">
                         City *
                       </label>

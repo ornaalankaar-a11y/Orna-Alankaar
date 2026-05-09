@@ -85,6 +85,49 @@ export function Dashboard() {
   const [activeTab, setActiveTab] = useState<
     "overview" | "analytics" | "users" | "orders" | "stock" | "expenses"
   >("overview");
+
+  // recent lists — declared here (before any early return) to satisfy Rules of Hooks
+  const [recentSales, setRecentSales] = useState<any[]>([]);
+  const [recentUsers, setRecentUsers] = useState<any[]>([]);
+  const [recentLoading, setRecentLoading] = useState(false);
+
+  // Fetch initial data and whenever dateRange changes
+  useEffect(() => {
+    if (dateRange !== "custom") {
+      fetchDashboardData(dateRange);
+    }
+  }, [dateRange]);
+
+  useEffect(() => {
+    let mounted = true;
+    const fetchRecent = async () => {
+      setRecentLoading(true);
+      try {
+        const { data: orders } = await supabase
+          .from("orders")
+          .select("id, short_id, full_name, email, total_amount, created_at")
+          .order("created_at", { ascending: false })
+          .limit(5);
+
+        const { data: users } = await supabase
+          .from("user_profiles")
+          .select("id, full_name, email, phone, created_at")
+          .order("created_at", { ascending: false })
+          .limit(5);
+
+        if (!mounted) return;
+        setRecentSales(orders || []);
+        setRecentUsers(users || []);
+      } catch (e) {
+        console.error("Failed to fetch recent items", e);
+      } finally {
+        if (mounted) setRecentLoading(false);
+      }
+    };
+    fetchRecent();
+    return () => { mounted = false; };
+  }, []);
+
   const isAdmin = ["admin", "superadmin"].includes(userRole?.name || "");
 
   if (!isAdmin) {
@@ -105,17 +148,6 @@ export function Dashboard() {
     fetchDashboardData(range);
   };
 
-  // Fetch initial data and whenever dateRange changes
-  useEffect(() => {
-    // for presets just call with the preset string
-    if (dateRange !== "custom") {
-      fetchDashboardData(dateRange);
-      return;
-    }
-    // for custom we wait for explicit Apply (see Apply button)
-  }, [dateRange]);
-
-  // Apply custom range (start/end) when user clicks Apply
   const applyCustomRange = () => {
     if (!customStart || !customEnd) return;
     const s = new Date(customStart);
@@ -188,46 +220,6 @@ export function Dashboard() {
       );
     });
   };
-
-  // recent lists
-  const [recentSales, setRecentSales] = useState<any[]>([]);
-  const [recentUsers, setRecentUsers] = useState<any[]>([]);
-  const [recentLoading, setRecentLoading] = useState(false);
-
-  useEffect(() => {
-    let mounted = true;
-    const fetchRecent = async () => {
-      setRecentLoading(true);
-      try {
-        // last 5 orders
-        const { data: orders } = await supabase
-          .from("orders")
-          .select("id, short_id, full_name, email, total_amount, created_at")
-          .order("created_at", { ascending: false })
-          .limit(5);
-
-        // last 5 users (include phone)
-        const { data: users } = await supabase
-          .from("user_profiles")
-          .select("id, full_name, email, phone, created_at")
-          .order("created_at", { ascending: false })
-          .limit(5);
-
-        if (!mounted) return;
-        setRecentSales(orders || []);
-        setRecentUsers(users || []);
-      } catch (e) {
-        console.error("Failed to fetch recent items", e);
-      } finally {
-        if (mounted) setRecentLoading(false);
-      }
-    };
-
-    fetchRecent();
-    return () => {
-      mounted = false;
-    };
-  }, []); // run once; keep light to avoid interfering with other dashboard fetches
 
   return (
     <div className="min-h-screen pt-8 pb-12">

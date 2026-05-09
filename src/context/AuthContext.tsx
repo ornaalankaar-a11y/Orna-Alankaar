@@ -258,37 +258,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: data.email,
         password: data.password,
-        phone: data.phone,
+        options: {
+          data: {
+            full_name: data.name,
+            phone: data.phone,
+          },
+        },
       });
 
       if (authError) throw authError;
 
-      if (authData.user) {
-        // Get customer role
-        const { data: roleData, error: roleError } = await supabase
-          .from("roles")
-          .select("id")
-          .eq("name", "customer")
-          .single();
+      // ⚠️ IMPORTANT: session may be null if email confirm is ON
+      if (!authData.user) throw new Error("Signup Failed");
 
-        if (roleError) throw roleError;
+      // user_profiles row is created server-side by the on_auth_user_created
+      // trigger (see 20260508120000_user_profile_signup_trigger.sql), reading
+      // full_name and phone from raw_user_meta_data above.
 
-        // Create user profile
-        const { error: profileError } = await supabase
-          .from("user_profiles")
-          .insert({
-            id: uuidv4(),
-            user_id: authData.user.id,
-            role_id: roleData.id,
-            full_name: data.name,
-            email: data.email,
-            phone: data.phone,
-            phone_verified: true,
-          });
-
-        if (profileError) throw profileError;
-      }
-      //window.location.reload();
       return { error: null };
     } catch (error) {
       return { error };

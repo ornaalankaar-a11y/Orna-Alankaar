@@ -42,58 +42,58 @@ export function ExploreCrackers() {
   }, [searchParams]);
 
   // Filter products when category, products, or search term changes
-  useEffect(() => {
-    if (products.length > 0) {
-      let filtered = products;
+ useEffect(() => {
+  if (!products.length) return;
 
-      // Apply category filter
-      if (selectedCategory !== "all") {
-        filtered = filtered.filter(
-          (p) =>
-            p.categories?.name.toLowerCase() === selectedCategory.toLowerCase()
-        );
-      }
+  let filtered = products;
 
-      // Apply search filter
-      if (searchTerm) {
-        filtered = filtered.filter(
-          (p) =>
-            p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            p.categories?.name.toLowerCase().includes(searchTerm.toLowerCase())
-        );
-      }
+  // map selected category name to category id
+  if (selectedCategory !== "all") {
+    const cat = categories.find(
+      (c) => c.name.toLowerCase() === selectedCategory.toLowerCase()
+    );
 
-      const mappedProducts = filtered.map((p) => ({
-        id: p.id,
-        name: p.name,
-        category: p.categories?.name,
-        image: p.image_url
-          ? p.image_url
-              .split(",")
-              .map((img: string) => `/assets/img/crackers/${img.trim()}`)
-          : [`/assets/img/logo/logo-product.png`],
-        actual_price: p.actual_price,
-        offer_price: p.offer_price,
-        discount: p.discount_percentage,
-        content: p.content,
-        stock: p.stock,
-        yt_link: p.yt_link,
-      }));
-
-      setDisplayProducts(mappedProducts);
-
-      // Initialize quantities
-      setQuantities((prev) => {
-        const newQuantities = { ...prev };
-        mappedProducts.forEach((p) => {
-          if (newQuantities[p.id] === undefined) {
-            newQuantities[p.id] = 0;
-          }
-        });
-        return newQuantities;
-      });
+    if (cat) {
+      filtered = filtered.filter((p) => p.category_id === cat.id);
+    } else {
+      filtered = []; // no match
     }
-  }, [selectedCategory, products, searchTerm]);
+  }
+
+  // Search filter
+  if (searchTerm) {
+    filtered = filtered.filter(
+      (p) =>
+        p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        p.categories?.name.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }
+
+  const mappedProducts = filtered.map((p) => ({
+    id: p.id,
+    name: p.name,
+    category: p.categories?.name,
+    image: p.image_url
+      ? p.image_url.split(",").map((img) => `/assets/img/crackers/${img.trim()}`)
+      : [`/assets/img/logo/logo-product.png`],
+    actual_price: p.actual_price,
+    offer_price: p.offer_price,
+    discount: p.discount_percentage,
+    content: p.content,
+    stock: p.stock,
+    yt_link: p.yt_link,
+  }));
+
+  setDisplayProducts(mappedProducts);
+
+  setQuantities((prev) => {
+    const newQuantities = { ...prev };
+    mappedProducts.forEach((p) => {
+      if (newQuantities[p.id] === undefined) newQuantities[p.id] = 0;
+    });
+    return newQuantities;
+  });
+}, [selectedCategory, products, searchTerm, categories]);
 
   // set initial quntities from cart items if exists
   useEffect(() => {

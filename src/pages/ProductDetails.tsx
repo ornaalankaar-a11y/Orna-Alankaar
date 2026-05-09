@@ -276,7 +276,7 @@ export function ProductDetails() {
               />
             </div>
             <p>
-              <strong>Safety Tips:</strong>
+              <strong>Safety Tips:</strong></p>
               <ul className="ml-5">
                 <li>Light one at a time.</li>
                 <li>keep water nearby</li>
@@ -287,7 +287,7 @@ export function ProductDetails() {
                 <li>Do not hold in hand</li>
                 <li>keep away from pets.</li>
               </ul>
-            </p>
+            
           </div>
         </div>
 

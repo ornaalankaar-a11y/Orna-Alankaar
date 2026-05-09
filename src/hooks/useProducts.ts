@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Database } from '../types/supabase';
-import { Categories, Product, ProductImport } from '../types';
 import * as XLSX from 'xlsx';
 
 type ProductDB = Database['public']['Tables']['products']['Row'];
@@ -19,16 +18,18 @@ export function useProducts() {
   useEffect(() => {
     fetchProducts();
 
-    // Set up realtime subscription
+    // Realtime subscription for updates
     const subscription = supabase
       .channel('products-changes')
-      .on('postgres_changes', { 
-        event: '*', 
-        schema: 'public', 
-        table: 'products' 
-      }, () => {
-        fetchProducts();
-      })
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'products',
+        },
+        () => fetchProducts()
+      )
       .subscribe();
 
     return () => {
@@ -36,9 +37,11 @@ export function useProducts() {
     };
   }, []);
 
+  // 🔥 FIXED (order_num instead of order)
   const fetchProducts = async () => {
     try {
       setLoading(true);
+
       const { data, error } = await supabase
         .from('products')
         .select(`
@@ -50,9 +53,9 @@ export function useProducts() {
             image_url
           )
         `)
-        .eq('is_active', true) // Only fetch active products
-        .order('order', { nullsFirst: false }) // sort by order, nulls last
-        .order('name'); // fallback sort
+        .eq('is_active', true)
+        .order('order_num', { ascending: true, nullsLast: true }) // ✔ FIXED
+        .order('name', { ascending: true });
 
       if (error) throw error;
 
@@ -73,7 +76,7 @@ export function useProducts() {
         .eq('id', productId);
 
       if (error) throw error;
-      
+
       await fetchProducts();
       return true;
     } catch (err) {
@@ -88,23 +91,24 @@ export function useProducts() {
         ID: product.id,
         ProductCode: product.product_code,
         Name: product.name,
-        Category: product.categories.name,
+        Category: product.categories?.name,
         'Actual Price': product.actual_price,
         'Offer Price': product.offer_price,
         'Discount %': product.discount_percentage,
         Content: product.content,
         Stock: product.stock,
-        Description: product.description
+        Description: product.description,
+        Order: product.order_num,
       }));
 
       const worksheet = XLSX.utils.json_to_sheet(exportData);
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, 'Products');
       XLSX.writeFile(workbook, 'products_export.xlsx');
-      
+
       return true;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Export failed');
+    } catch {
+      setError('Export failed');
       return false;
     }
   };
@@ -115,71 +119,59 @@ export function useProducts() {
       const workbook = XLSX.read(data);
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
       const jsonData = XLSX.utils.sheet_to_json<any>(worksheet);
-      
-      const productsToImport: ProductImport[] = jsonData.map(row => ({
-        name: row.Name || row.name,
-        category: row.Category || row.category,
-        actualPrice: Number(row['Actual Price'] || row.actualPrice || 0),
-        offerPrice: Number(row['Offer Price'] || row.offerPrice || 0),
-        discount: Number(row['Discount %'] || row.discount || 0),
-        content: row.Content || row.content || '',
-        stock: Number(row.Stock || row.stock || 0),
-        description: row.Description || row.description || '', // can be HTML or text
-        order: row.Order !== undefined ? Number(row.Order) : null, // support order column
-      }));
-      
-      const { data: categories } = await supabase
+
+      const categoriesRes = await supabase
         .from('categories')
         .select('id, name');
-      
-      const categoryMap = new Map();
-      categories?.forEach(cat => categoryMap.set(cat.name.toLowerCase(), cat.id));
-      
-      for (const product of productsToImport) {
-        const categoryId = categoryMap.get(product.category.toLowerCase());
-        
+
+      const categoryMap = new Map<string, string>();
+      categoriesRes.data?.forEach(cat =>
+        categoryMap.set(cat.name.toLowerCase(), cat.id)
+      );
+
+      for (const row of jsonData) {
+        const categoryName = row.Category?.toLowerCase();
+        let categoryId = categoryMap.get(categoryName);
+
         if (!categoryId) {
-          const { data: newCategory } = await supabase
+          const newCat = await supabase
             .from('categories')
-            .insert({ name: product.category })
+            .insert({ name: row.Category })
             .select('id')
             .single();
-            
-          if (newCategory) {
-            categoryMap.set(product.category.toLowerCase(), newCategory.id);
-          }
+          categoryId = newCat.data?.id;
+          categoryMap.set(categoryName, categoryId);
         }
-        
-        await supabase
-          .from('products')
-          .upsert({
-            name: product.name,
-            category_id: categoryMap.get(product.category.toLowerCase()),
-            actual_price: product.actualPrice,
-            offer_price: product.offerPrice,
-            discount_percentage: product.discount,
-            content: product.content,
-            stock: product.stock,
-            description: product.description,
-            order: product.order,
-          });
+
+        await supabase.from('products').upsert({
+          name: row.Name,
+          category_id: categoryId,
+          actual_price: row['Actual Price'],
+          offer_price: row['Offer Price'],
+          discount_percentage: row['Discount %'],
+          content: row.Content,
+          stock: row.Stock,
+          description: row.Description,
+          order_num: row.Order,
+          is_active: true,
+        });
       }
-      
+
       await fetchProducts();
       return true;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Import failed');
+    } catch {
+      setError('Import failed');
       return false;
     }
   };
 
-  return { 
-    products, 
-    loading, 
-    error, 
-    fetchProducts, 
+  return {
+    products,
+    loading,
+    error,
+    fetchProducts,
     updateProductStock,
     exportProductsToExcel,
-    importProductsFromExcel
+    importProductsFromExcel,
   };
 }

@@ -37,24 +37,7 @@ export async function createOrder(order: {
   const { data: userData, error: userError } = await supabase.auth.getUser();
   if (userError) throw userError;
 
-  // 1. Generate next short_id (atomic, safe for concurrency)
-  const { data: lastOrder, error: lastOrderError } = await supabase
-    .from('orders')
-    .select('short_id')
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .single();
-
-  let nextNumber = 1;
-  if (lastOrder && lastOrder.short_id) {
-    const match = lastOrder.short_id.match(/SWC-(\d+)/);
-    if (match) {
-      nextNumber = parseInt(match[1], 10) + 1;
-    }
-  }
-  const shortId = `SWC-${String(nextNumber).padStart(3, "0")}`;
-
-  // 2. Insert order with short_id
+  // Insert order WITHOUT short_id → Trigger will generate automatically
   const { data: orderData, error: orderError } = await supabase
     .from('orders')
     .insert({
@@ -74,7 +57,7 @@ export async function createOrder(order: {
       state: order.delivery_details.state,
       pincode: order.delivery_details.pincode,
       country: order.delivery_details.country,
-      short_id: shortId // <-- Add this
+      // ❌ short_id removed so trigger can auto-generate
     })
     .select()
     .single();
@@ -86,27 +69,8 @@ export async function createOrder(order: {
     ...item
   }));
 
-  const { error: itemsError } = await supabase
-    .from('order_items')
-    .insert(orderItems);
-
+  const { error: itemsError } = await supabase.from('order_items').insert(orderItems);
   if (itemsError) throw itemsError;
-
-  // Update product stock
-  // for (const item of order.items) {
-  //   const { data: product } = await supabase
-  //     .from('products')
-  //     .select('stock')
-  //     .eq('id', item.product_id)
-  //     .single();
-  //   if (product) {
-  //     const newStock = Math.max(0, (product.stock || 0) - item.quantity);
-  //     await supabase
-  //       .from('products')
-  //       .update({ stock: newStock })
-  //       .eq('id', item.product_id);
-  //   }
-  // }
 
   return orderData;
 }
@@ -123,6 +87,7 @@ export function useOrders() {
   const fetchOrders = async () => {
     try {
       setLoading(true);
+
       const { data: ordersData, error: ordersError } = await supabase
         .from('orders')
         .select('*')
@@ -139,14 +104,12 @@ export function useOrders() {
 
           if (itemsError) throw itemsError;
 
-          return {
-            ...order,
-            items: items || []
-          };
+          return { ...order, items: items || [] };
         })
       );
 
       setOrders(ordersWithItems);
+
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
@@ -162,8 +125,7 @@ export function useOrders() {
         .eq('id', orderId);
 
       if (error) throw error;
-      
-      // Refresh orders
+
       await fetchOrders();
       return true;
     } catch (err) {

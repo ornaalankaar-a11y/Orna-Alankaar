@@ -10,18 +10,17 @@ export function Footer() {
             <Link to="/" className="flex items-center mb-6">
               <img
                 src="/assets/img/logo/logo_2.png"
-                alt="SoundWave Crackers"
+                alt="Orna Alankaar"
                 className="hidden dark:block h-20 w-auto dark:invert"
               />
               <img
                 src="/assets/img/logo/logo_2.png"
-                alt="SoundWave Crackers"
+                alt="Orna Alankaar"
                 className="block dark:hidden h-20 w-auto light:invert"
               />
             </Link>
             <p className="text-text/60 mb-6">
-              Your premier destination for premium-quality crackers and
-              fireworks, making your celebrations brighter and more memorable.
+              Your premier destination for premium-quality Jewelleries, making your celebrations brighter and more memorable.
             </p>
             <div className="flex space-x-4">
               <a
@@ -40,7 +39,7 @@ export function Footer() {
                 <Twitter className="w-5 h-5" />
               </a> */}
               <a
-                href="https://www.instagram.com/soundwavecrackers/?igsh=MjE0OGJsZXkwcjhk#"
+                href="https://www.instagram.com/orna.alankaar/"
                 className="text-text/60 hover:text-primary-orange transition-colors"
                 aria-label="Instagram-Footer"
                 target="_blank"
@@ -49,7 +48,7 @@ export function Footer() {
                 <Instagram className="w-5 h-5" />
               </a>
               <a
-                href="https://www.youtube.com/@SoundWaveCrackers"
+                href="https://www.youtube.com/@ornaalankaar"
                 className="text-text/60 hover:text-primary-orange transition-colors"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -70,12 +69,12 @@ export function Footer() {
                   href="/#cracker-categories"
                   className="text-text/60 hover:text-primary-orange transition-colors"
                 >
-                  Crackers Categories
+                  Jewellery Categories
                 </a>
               </li>
               <li>
                 <a
-                  href="/#trending-crackers"
+                  href="/#trending-designs"
                   className="text-text/60 hover:text-primary-orange transition-colors"
                 >
                   Trending Products
@@ -91,10 +90,10 @@ export function Footer() {
               </li>
               <li>
                 <a
-                  href="/blog/firecracker-safety-tips"
+                  href="/blog/jewellery-maintenance-tips"
                   className="text-text/60 hover:text-primary-orange transition-colors"
                 >
-                  Safty Tips
+                  Maintenance Tips
                 </a>
               </li>
             </ul>
@@ -164,11 +163,7 @@ export function Footer() {
               Important Notice
             </h3>
             <p className="text-sm text-gray-400 mt-2">
-              We value our customers and respect the law, so we cannot sell
-              firecrackers online as per the 2018 Supreme Court order. Please
-              add your desired products to the cart and use the enquiry button
-              to submit your request. We will contact you within 24 hours to
-              confirm your order through WhatsApp or a phone call.
+              We value our customers and respect the law .
             </p>
           </div>
         </div>
@@ -176,7 +171,7 @@ export function Footer() {
         <div className="border-t border-card-border/10 pt-8 pb-8">
           <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
             <p className="text-text/60">
-              © 2025 SoundWave Crackers. All rights reserved.
+              © 2026 Orna Alankaar. All rights reserved.
             </p>
             <div className="flex space-x-6">
               <Link

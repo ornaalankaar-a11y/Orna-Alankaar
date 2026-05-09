@@ -7,28 +7,12 @@ import { OTPVerification } from "../components/OTPVerification";
 import toast from "react-hot-toast";
 import { z } from "zod";
 
-const emailSchema = z.string().email("Invalid email format");
-const phoneSchema = z.string().regex(/^[6-9]\d{9}$/, "Invalid phone number");
-
-const signupSchema = z
-  .object({
-    name: z.string().min(2, "Name must be at least 2 characters"),
-    email: z.string(),
-    phone: z.string().regex(/^[6-9]\d{9}$/, "Invalid phone number"),
-    password: z.string().min(6, "Password must be at least 6 characters"),
-  })
-  .superRefine((data, ctx) => {
-    const isEmail = emailSchema.safeParse(data.email).success;
-    const isPhone = phoneSchema.safeParse(data.email).success;
-
-    if (!isEmail && !isPhone) {
-      ctx.addIssue({
-        path: ["identifier"],
-        code: z.ZodIssueCode.custom,
-        message: "Must be a valid email or phone number",
-      });
-    }
-  });
+const signupSchema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  email: z.string().email("Invalid email format"),
+  phone: z.string().regex(/^[6-9]\d{9}$/, "Invalid phone number"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+});
 
 export function Signup() {
   const [formData, setFormData] = useState({
@@ -39,9 +23,9 @@ export function Signup() {
   });
   const [isLoading, setIsLoading] = useState(false);
   const [showOTPVerification, setShowOTPVerification] = useState(false);
-  const [verificationId, setVerificationId] = useState("");
+  const [verificationId] = useState("");
   const navigate = useNavigate();
-  const { signUp, signInWithPhone, checkExistingUser } = useAuth();
+  const { signUp, checkExistingUser } = useAuth();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -80,18 +64,14 @@ export function Signup() {
       // Validate form data
       signupSchema.parse(formData);
 
-      // Check if user exists
-      const existingUser = await checkExistingUser(
-        formData.email,
-        formData.phone
-      );
+      const existingUser = await checkExistingUser(formData.email, formData.phone);
       if (existingUser.exists) {
-        showToast("error", existingUser.message || "User already exists.");
-        throw new Error(existingUser.message);
+        showToast("error", existingUser.message ?? "User already exists. Please login.");
+        return;
       }
 
       // Skip OTP verification for now
-      handleVerified();
+      await handleVerified();
       // Uncomment below lines to enable OTP verification
 
       // Send OTP for verification
@@ -137,7 +117,16 @@ export function Signup() {
       );
     } catch (error: any) {
       console.error(error);
-      showToast("error", "Failed to create account. Please try again.");
+      if (error.status === 429 || error.message?.includes('429') || error.message?.includes('Too Many Requests')) {
+        showToast("error", "Too many signup attempts. Please wait a few minutes before trying again.");
+      } else {
+        showToast(
+          "error",
+          error?.message
+            ? `Failed to create account. ${error.message}`
+            : "Failed to create account. Please try again."
+        );
+      }
     } finally {
       setIsLoading(false);
     }
@@ -181,12 +170,12 @@ export function Signup() {
                 <label className="block text-sm font-medium mb-2">Email</label>
                 <div className="relative">
                   <input
-                    type="text"
+                    type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
                     className="w-full pl-10 pr-4 py-2 rounded-lg bg-background border border-card-border/10 focus:outline-none focus:border-primary-orange"
-                    placeholder="Enter your email or phone number"
+                    placeholder="Enter your email address"
                     disabled={isLoading}
                   />
                   <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-text/40" />
